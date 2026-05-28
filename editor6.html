@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Editor de Presupuesto · PerkBuild</title>
+  <style>
+    :root {
+      --bg:      #ffffff;
+      --surface: #f4f7f9;
+      --fg:      #15213d;
+      --muted:   #6b7280;
+      --border:  #e5e7eb;
+      --accent:  #23d3d3;
+      --orange:  #f59e0b;
+
+      --accent-soft: color-mix(in oklch, var(--accent) 14%, transparent);
+      --fg-soft:     color-mix(in oklch, var(--fg) 6%, transparent);
+
+      --font-display: 'GT Walsheim', system-ui, sans-serif;
+      --font-body:    'Inter', system-ui, sans-serif;
+      --font-mono:    'Fira Code', ui-monospace, 'JetBrains Mono', monospace;
+
+      --fs-h2: clamp(28px, 4vw, 36px);
+      --fs-h3: 18px;
+      --fs-body: 15px;
+      --fs-meta: 13px;
+
+      --radius: 10px;
+      --radius-lg: 16px;
+      --container: 920px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font-family: var(--font-body); font-size: var(--fs-body);
+      line-height: 1.5; -webkit-font-smoothing: antialiased;
+      padding-bottom: 120px;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; border: none; background: none; transition: all 0.15s ease; }
+    h1, h2, h3 { margin: 0; font-family: var(--font-display); }
+
+    .container { max-width: var(--container); margin-inline: auto; padding-inline: 24px; }
+    
+    .topnav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,0.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+    .topnav-inner { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; }
+    .logo { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--fg); }
+    nav { display: flex; gap: 24px; }
+    nav a { font-size: 14px; color: var(--muted); font-weight: 500; }
+    nav a.active { color: var(--fg); }
+
+    .section { padding-block: 40px; }
+    .section-title { margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; }
+    .section-title h2 { font-size: 20px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+
+    .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 32px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .input { 
+      width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); 
+      background: white; color: var(--fg); font-size: 16px; 
+    }
+    .input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+    .input:disabled { background: #f9fafb; cursor: not-allowed; color: var(--muted); }
+
+    .editor-table-header { display: grid; gap: 12px; margin-bottom: 8px; padding-inline: 4px; }
+    .editor-table-header.grid-mat { grid-template-columns: 2fr 1fr 1fr 1fr 1fr 40px; }
+    .editor-table-header.grid-labor { grid-template-columns: 2fr 1fr 1fr 1fr 40px; }
+    .editor-table-header span { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    @media (max-width: 600px) { .editor-table-header { display: none; } }
+
+    .editor-row { display: grid; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .editor-row.grid-mat { grid-template-columns: 2fr 1fr 1fr 1fr 1fr 40px; }
+    .editor-row.grid-labor { grid-template-columns: 2fr 1fr 1fr 1fr 40px; }
+    @media (max-width: 600px) { 
+      .editor-row.grid-mat, .editor-row.grid-labor { grid-template-columns: 1fr; gap: 8px; border-bottom: 2px solid var(--border); padding-bottom: 16px; } 
+    }
+    
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border-radius: var(--radius); font-weight: 600; font-size: 15px; }
+    .btn-add { background: var(--accent-soft); color: var(--fg); border: 1px dashed var(--accent); width: 100%; margin-top: 8px; }
+    .btn-add:hover { background: var(--accent); color: white; border-style: solid; }
+    .btn-delete { color: #ef4444; padding: 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .btn-delete:hover { background: #fee2e2; }
+
+    .summary-card { background: #f9fafb; border: 2px solid var(--border); border-radius: var(--radius-lg); padding: 32px; margin-top: 40px; }
+    .summary-row { display: flex; justify-content: space-between; padding-block: 8px; border-bottom: 1px solid var(--border); }
+    .summary-row:last-of-type { border-bottom: none; }
+    .summary-total { margin-top: 16px; padding-top: 16px; border-top: 2px solid var(--fg); font-size: 24px; font-weight: 800; }
+
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid var(--border); padding: 20px; z-index: 100; box-shadow: 0 -10px 30px rgba(0,0,0,0.05); }
+    .bottom-bar-inner { max-width: var(--container); margin-inline: auto; display: flex; justify-content: flex-end; gap: 16px; }
+    .btn-primary { background: var(--fg); color: white; padding: 14px 32px; border-radius: var(--radius); }
+    .btn-secondary { background: white; border: 1px solid var(--border); color: var(--fg); padding: 14px 32px; }
+
+    .autocomplete-wrapper { position: relative; }
+    .suggestions { 
+      position: absolute; top: 100%; left: 0; right: 0; background: white; 
+      border: 1px solid var(--border); border-radius: var(--radius); 
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1); z-index: 10; display: none;
+      max-height: 250px; overflow-y: auto;
+    }
+    .suggestion-item { padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
+    .suggestion-item:hover { background: var(--surface); }
+    .suggestion-new { color: var(--orange); font-weight: 700; border-top: 1px solid var(--border); }
+
+    @media print {
+      .topnav, .bottom-bar, .btn-add, .btn-delete { display: none !important; }
+      body { padding-bottom: 0; background: white; }
+      .container { max-width: 100%; padding: 0; }
+      .input { border: none; padding: 0; outline: none; background: transparent; }
+      .input:disabled { background: transparent; color: var(--fg); }
+    }
+  </style>
+</head>
+<body style="font-family: Arial, Helvetica, sans-serif; background-color: rgb(255, 255, 255);">
+  <header class="topnav">
+    <div class="container topnav-inner">
+      <span class="logo">PerkBuild</span>
+      <nav>
+        <a href="index.html">Inicio</a>
+        <a href="clients-2.html">Clientes</a>
+        <a href="materiales.html">Materiales</a>
+        <a href="presupuestos-2.html">Presupuestos</a>
+      </nav>
+      <div style="width: 140px;"></div>
+    </div>
+  </header>
+
+  <main class="container section">
+    <h1 class="h2" style="margin-bottom: 40px;">Editor de Presupuesto</h1>
+
+    <!-- 1. Bloque CLIENTE -->
+    <div class="section-title" style="margin-top: 0;">
+      <h2>CLIENTE</h2>
+    </div>
+    <div class="grid">
+      <div class="field">
+        <div class="autocomplete-wrapper">
+          <input type="text" class="input" id="clientName" placeholder="Nombre del cliente..." onfocus="showClientSuggestions()" oninput="filterClients(this)">
+          <div class="suggestions" id="clientSuggestions"></div>
+        </div>
+      </div>
+      <div class="field">
+        <input type="tel" class="input" id="clientPhone" placeholder="Teléfono...">
+      </div>
+    </div>
+
+    <!-- 2. Bloque PROYECTO -->
+    <div class="section-title" style="margin-top: 32px;">
+      <h2>PROYECTO</h2>
+    </div>
+    <div class="grid">
+      <div class="field">
+        <input type="text" class="input" id="projectName" placeholder="Ej: Reforma Baño Principal">
+      </div>
+      <div class="field">
+        <input type="text" class="input" id="projectAddress" placeholder="Dirección de la obra...">
+      </div>
+      <div class="field">
+        <input type="date" class="input" id="currentDate">
+      </div>
+      <div class="field">
+        <select class="input" id="budgetStatus">
+          <option value="Borrador">Borrador</option>
+          <option value="Pendiente" selected>Pendiente / Enviado</option>
+          <option value="Aceptado">Aceptado</option>
+          <option value="Rechazado">Rechazado</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Sección: MaterialES -->
+    <div class="section-title" style="margin-top: 32px;">
+      <h2>MATERIALES</h2>
+    </div>
+    
+    <div class="editor-table-header grid-mat">
+      <span>Material</span>
+      <span>Unidad</span>
+      <span>Precio/u</span>
+      <span>Cantidad</span>
+      <span>Subtotal</span>
+      <span></span>
+    </div>
+    <div id="materialsList"></div>
+    <div style="display: flex; justify-content: flex-end; padding-bottom: 12px; font-weight: 600; font-size: 16px;">
+      Suma Materiales: <span id="inlineTotalMat" style="margin-left: 8px;">0,00 €</span>
+    </div>
+    <button class="btn btn-add" onclick="addMaterialRow()">+ Añadir Material</button>
+
+    <!-- Sección: Mano de Obra -->
+    <div class="section-title" style="margin-top: 48px;">
+      <h2>MANO DE OBRA</h2>
+    </div>
+    <div class="editor-table-header grid-labor">
+      <span>Concepto</span>
+      <span>Tiempo (H/D)</span>
+      <span>Precio/u</span>
+      <span>Subtotal</span>
+      <span></span>
+    </div>
+    <div id="laborList"></div>
+    <div style="display: flex; justify-content: flex-end; padding-bottom: 12px; font-weight: 600; font-size: 16px;">
+      Suma Mano de Obra: <span id="inlineTotalLabor" style="margin-left: 8px;">0,00 €</span>
+    </div>
+    <button class="btn btn-add" onclick="addLaborRow()">+ Añadir Mano de Obra</button>
+
+    <!-- Resumen y Totales -->
+    <div class="summary-card">
+      <div class="summary-row"><span>Subtotal Materiales</span><span id="subtotalMaterials">0,00 €</span></div>
+      <div class="summary-row"><span>Subtotal Mano de Obra</span><span id="subtotalLabor">0,00 €</span></div>
+      <div class="summary-row" style="margin-top:12px; font-weight:600;"><span>Base Imponible</span><span id="taxBase">0,00 €</span></div>
+      <div class="summary-row"><span>IVA (21%)</span><span id="ivaAmount">0,00 €</span></div>
+      <div class="summary-row summary-total"><span>TOTAL PRESUPUESTO</span><span id="grandTotal">0,00 €</span></div>
+    </div>
+  </main>
+
+  <footer class="bottom-bar">
+    <div class="bottom-bar-inner">
+      <button class="btn btn-secondary" onclick="location.href='index.html'" style="margin-right: auto; color: #ef4444; border-color: #ef4444;">Cancelar</button>
+      <button class="btn btn-secondary" onclick="handleSave()">Guardar</button>
+      <button class="btn btn-primary" onclick="handleGeneratePDF()">Generar PDF</button>
+    </div>
+  </footer>
+
+  <script>
+    const getStorage = (key, defaultData) => {
+      const saved = localStorage.getItem('perkbuild_' + key);
+      return saved ? JSON.parse(saved) : defaultData;
+    };
+
+    const saveStorage = (key, data) => {
+      localStorage.setItem('perkbuild_' + key, JSON.stringify(data));
+    };
+
+    let MATERIALS_DB = getStorage('materials', [
+      { name: 'Cemento', unit: 'saco', price: 12.00 },
+      { name: 'Ladrillo Cerámico', unit: 'unidad', price: 0.45 },
+      { name: 'Arena (Saco 25kg)', unit: 'saco', price: 4.50 },
+      { name: 'Baldosa Porcelánica', unit: 'm2', price: 28.90 },
+      { name: 'Adhesivo C2', unit: 'saco', price: 18.50 },
+      { name: 'Yeso blanco', unit: 'saco', price: 8.20 }
+    ]);
+
+    let CLIENTS_DB = getStorage('clients', [
+      { name: 'Carlos Martínez', phone: '+34 600 123 456' },
+      { name: 'Elena Ruiz', phone: '+34 611 987 654' },
+      { name: 'Javier Solano', phone: '+34 622 456 789' }
+    ]);
+
+    let BUDGETS_DB = getStorage('budgets', [
+      { 
+        id: 1, date: '12/10/2023', client: 'Carlos Martínez', project: 'Reforma Baño Principal', status: 'Aceptado', total: '2.450,00 €',
+        materials: [
+          { name: 'Cemento', unit: 'saco', price: 12.00, qty: 10 },
+          { name: 'Baldosa Porcelánica', unit: 'm2', price: 28.90, qty: 25 }
+        ],
+        labor: [
+          { concept: 'Oficial de 1ª', qty: 30, price: 25 },
+          { concept: 'Peón', qty: 30, price: 18 }
+        ]
+      },
+      { 
+        id: 2, date: '10/10/2023', client: 'Elena Ruiz', project: 'Alicatado Cocina', status: 'Pendiente', total: '1.820,00 €',
+        materials: [{ name: 'Adhesivo C2', unit: 'saco', price: 18.50, qty: 8 }],
+        labor: [{ concept: 'Alicatador', qty: 24, price: 28 }]
+      },
+      { 
+        id: 3, date: '08/10/2023', client: 'Javier Solano', project: 'Pintura Salón', status: 'Borrador', total: '950,00 €',
+        materials: [{ name: 'Pintura Blanca', unit: 'bote', price: 45.00, qty: 3 }],
+        labor: [{ concept: 'Pintor', qty: 16, price: 24 }]
+      },
+      { 
+        id: 4, date: '05/10/2023', client: 'Marta Gómez', project: 'Cambio de Ventanas', status: 'Aceptado', total: '3.100,00 €',
+        materials: [{ name: 'Ventana PVC', unit: 'unidad', price: 350.00, qty: 4 }],
+        labor: [{ concept: 'Instalador', qty: 16, price: 26 }]
+      }
+    ]);
+
+    document.getElementById('currentDate').valueAsDate = new Date();
+
+    // Lógica Autocompletado Clientes
+    function showClientSuggestions() {
+      const container = document.getElementById('clientSuggestions');
+      const query = document.getElementById('clientName').value;
+      renderClients(CLIENTS_DB, query);
+      container.style.display = 'block';
+    }
+
+    function filterClients(input) {
+      const query = input.value.toLowerCase();
+      const filtered = CLIENTS_DB.filter(c => c.name.toLowerCase().includes(query));
+      renderClients(filtered, input.value);
+    }
+
+    function renderClients(list, query) {
+      const container = document.getElementById('clientSuggestions');
+      container.innerHTML = '';
+      list.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'suggestion-item';
+        div.textContent = c.name;
+        div.onclick = () => {
+          document.getElementById('clientName').value = c.name;
+          document.getElementById('clientPhone').value = c.phone;
+          container.style.display = 'none';
+        };
+        container.appendChild(div);
+      });
+
+      const exactMatch = list.find(c => c.name.toLowerCase() === query.toLowerCase());
+      if (!exactMatch && query.trim() !== '') {
+        const newDiv = document.createElement('div');
+        newDiv.className = 'suggestion-item suggestion-new';
+        newDiv.textContent = `+ Cliente nuevo: ${query}`;
+        newDiv.onclick = () => {
+          document.getElementById('clientName').value = query;
+          document.getElementById('clientPhone').value = '';
+          document.getElementById('clientPhone').focus();
+          container.style.display = 'none';
+        };
+        container.appendChild(newDiv);
+      }
+    }
+
+    // Lógica Materiales
+    function addMaterialRow(m = null) {
+      const id = Date.now() + Math.floor(Math.random() * 1000);
+      const name = m ? m.name : '';
+      const unit = m ? m.unit : '';
+      const price = m ? m.price : '';
+      const qty = m ? m.qty : 1;
+      const html = `
+        <div class="editor-row grid-mat" id="row-${id}" data-price="${price}" data-is-new="${m ? 'false' : 'true'}">
+          <div class="field autocomplete-wrapper">
+            <input type="text" class="input mat-search" placeholder="Seleccionar o buscar..." onfocus="showMaterials(this)" oninput="filterMaterials(this)" value="${name}">
+            <div class="suggestions"></div>
+          </div>
+          <div class="field"><input type="text" class="input mat-unit" placeholder="Unidad" value="${unit}"></div>
+          <div class="field"><input type="number" step="0.01" class="input mat-price" placeholder="0.00" value="${price}" oninput="calculate()"></div>
+          <div class="field"><input type="number" class="input mat-qty" value="${qty}" oninput="calculate()"></div>
+          <div class="field"><input type="text" class="input mat-subtotal" disabled value="0,00 €"></div>
+          <button class="btn-delete" onclick="removeRow('row-${id}')">✕</button>
+        </div>`;
+      document.getElementById('materialsList').insertAdjacentHTML('beforeend', html);
+    }
+
+    function showMaterials(input) {
+      const container = input.parentElement.querySelector('.suggestions');
+      renderMaterials(input, MATERIALS_DB, input.value);
+      container.style.display = 'block';
+    }
+
+    function filterMaterials(input) {
+      const query = input.value.toLowerCase();
+      const filtered = MATERIALS_DB.filter(m => m.name.toLowerCase().includes(query));
+      renderMaterials(input, filtered, input.value);
+    }
+
+    function renderMaterials(input, list, query) {
+      const container = input.parentElement.querySelector('.suggestions');
+      container.innerHTML = '';
+      list.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'suggestion-item';
+        div.textContent = m.name;
+        div.onclick = () => selectMaterial(input, m);
+        container.appendChild(div);
+      });
+
+      const exactMatch = list.find(m => m.name.toLowerCase() === query.toLowerCase());
+      if (!exactMatch && query.trim() !== '') {
+        const newDiv = document.createElement('div');
+        newDiv.className = 'suggestion-item suggestion-new';
+        newDiv.textContent = `+ Material nuevo: ${query}`;
+        newDiv.onclick = () => {
+          input.value = query;
+          enableNewMaterial(input);
+        };
+        container.appendChild(newDiv);
+      }
+    }
+
+    function selectMaterial(input, material) {
+      const row = input.closest('.editor-row');
+      input.value = material.name;
+      const unitInput = row.querySelector('.mat-unit');
+      const priceInput = row.querySelector('.mat-price');
+      unitInput.value = material.unit;
+      priceInput.value = material.price.toFixed(2);
+      row.dataset.isNew = 'false';
+      input.parentElement.querySelector('.suggestions').style.display = 'none';
+      calculate();
+    }
+
+    function enableNewMaterial(input) {
+      const row = input.closest('.editor-row');
+      const unitInput = row.querySelector('.mat-unit');
+      const priceInput = row.querySelector('.mat-price');
+      unitInput.value = '';
+      priceInput.value = '';
+      unitInput.placeholder = "Unidad";
+      priceInput.placeholder = "0.00";
+      unitInput.focus();
+      row.dataset.isNew = 'true';
+      input.parentElement.querySelector('.suggestions').style.display = 'none';
+    }
+
+    function addLaborRow(l = null) {
+      const id = Date.now() + Math.floor(Math.random() * 1000);
+      const concept = l ? l.concept : '';
+      const qty = l ? l.qty : 1;
+      const price = l ? l.price : 25;
+      const html = `
+        <div class="editor-row grid-labor" id="labor-${id}">
+          <div class="field"><input type="text" class="input labor-concept" placeholder="Ej: Oficial de 1ª" value="${concept}"></div>
+          <div class="field"><input type="number" class="input labor-qty" value="${qty}" oninput="calculate()"></div>
+          <div class="field"><input type="number" class="input labor-price" value="${price}" oninput="calculate()"></div>
+          <div class="field"><input type="text" class="input labor-subtotal" disabled value="25,00 €"></div>
+          <button class="btn-delete" onclick="removeRow('labor-${id}')">✕</button>
+        </div>`;
+      document.getElementById('laborList').insertAdjacentHTML('beforeend', html);
+      calculate();
+    }
+
+    function removeRow(id) {
+      document.getElementById(id).remove();
+      calculate();
+    }
+
+    function calculate() {
+      let totalMat = 0;
+      document.querySelectorAll('#materialsList .editor-row').forEach(row => {
+        const price = parseFloat(row.querySelector('.mat-price').value) || 0;
+        const qty = parseFloat(row.querySelector('.mat-qty').value) || 0;
+        const sub = price * qty;
+        totalMat += sub;
+        const subField = row.querySelector('.mat-subtotal');
+        if (subField) subField.value = sub.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+      });
+
+      let totalLabor = 0;
+      document.querySelectorAll('#laborList .editor-row').forEach(row => {
+        const price = parseFloat(row.querySelector('.labor-price').value) || 0;
+        const qty = parseFloat(row.querySelector('.labor-qty').value) || 0;
+        const sub = price * qty;
+        totalLabor += sub;
+        row.querySelector('.labor-subtotal').value = sub.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+      });
+
+      const base = totalMat + totalLabor;
+      const iva = base * 0.21;
+      const total = base + iva;
+
+      document.getElementById('subtotalMaterials').textContent = totalMat.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+      document.getElementById('subtotalLabor').textContent = totalLabor.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+      document.getElementById('taxBase').textContent = base.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+      document.getElementById('ivaAmount').textContent = iva.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+      document.getElementById('grandTotal').textContent = total.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+
+      const inlineTotalMat = document.getElementById('inlineTotalMat');
+      if (inlineTotalMat) inlineTotalMat.textContent = totalMat.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+      
+      const inlineTotalLabor = document.getElementById('inlineTotalLabor');
+      if (inlineTotalLabor) inlineTotalLabor.textContent = totalLabor.toLocaleString('es-ES', { minimumFractionDigits: 2 }) + ' €';
+    }
+
+    function handleSave() {
+      const clientName = document.getElementById('clientName').value;
+      const clientPhone = document.getElementById('clientPhone').value;
+      
+      const clientExists = CLIENTS_DB.some(c => c.name.toLowerCase() === clientName.toLowerCase());
+      if (!clientExists && clientName.trim() !== '') {
+        CLIENTS_DB.push({ name: clientName, phone: clientPhone, address: '', obs: '', projects: [] });
+        saveStorage('clients', CLIENTS_DB);
+      }
+
+      document.querySelectorAll('#materialsList .editor-row').forEach(row => {
+        if (row.dataset.isNew === 'true') {
+          const name = row.querySelector('.mat-search').value;
+          const unit = row.querySelector('.mat-unit').value;
+          const price = parseFloat(row.querySelector('.mat-price').value);
+          if (name && unit && !isNaN(price)) {
+            MATERIALS_DB.push({ name, unit, price });
+          }
+        }
+      });
+      saveStorage('materials', MATERIALS_DB);
+
+      const project = document.getElementById('projectName').value;
+      const projectAddress = document.getElementById('projectAddress').value;
+      const total = document.getElementById('grandTotal').textContent;
+      const date = document.getElementById('currentDate').value.split('-').reverse().join('/');
+      
+      const materialsData = [];
+      document.querySelectorAll('#materialsList .editor-row').forEach(row => {
+        const name = row.querySelector('.mat-search').value;
+        const unit = row.querySelector('.mat-unit').value;
+        const price = parseFloat(row.querySelector('.mat-price').value) || 0;
+        const qty = parseFloat(row.querySelector('.mat-qty').value) || 0;
+        if (name) materialsData.push({ name, unit, price, qty });
+      });
+
+      const laborData = [];
+      document.querySelectorAll('#laborList .editor-row').forEach(row => {
+        const concept = row.querySelector('.labor-concept').value;
+        const qty = parseFloat(row.querySelector('.labor-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.labor-price').value) || 0;
+        if (concept) laborData.push({ concept, qty, price });
+      });
+
+      if (currentBudget) {
+        currentBudget.client = clientName;
+        currentBudget.phone = clientPhone;
+        currentBudget.project = project || 'Sin título';
+        currentBudget.projectAddress = projectAddress;
+        currentBudget.date = date;
+        currentBudget.status = document.getElementById('budgetStatus').value;
+        currentBudget.total = total;
+        currentBudget.materials = materialsData;
+        currentBudget.labor = laborData;
+      } else {
+        const newBudget = {
+          id: Date.now(),
+          date: date,
+          client: clientName,
+          phone: clientPhone,
+          project: project || 'Sin título',
+          projectAddress: projectAddress,
+          status: document.getElementById('budgetStatus').value,
+          total: total,
+          materials: materialsData,
+          labor: laborData
+        };
+        BUDGETS_DB.push(newBudget);
+      }
+      
+      saveStorage('budgets', BUDGETS_DB);
+
+      alert('Presupuesto guardado con éxito.');
+      location.href = 'presupuestos-2.html';
+    }
+
+    function handleGeneratePDF() {
+      // Abre la ventana de impresión del navegador para guardarlo como PDF
+      window.print();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.autocomplete-wrapper')) {
+        document.querySelectorAll('.suggestions').forEach(s => s.style.display = 'none');
+      }
+    });
+
+    // Inicialización y Carga de datos si es edición
+    const urlParams = new URLSearchParams(window.location.search);
+    const editId = urlParams.get('id');
+    let currentBudget = null;
+
+    if (editId) {
+      currentBudget = BUDGETS_DB.find(b => b.id == editId);
+    }
+
+    if (currentBudget) {
+      document.getElementById('clientName').value = currentBudget.client || '';
+      document.getElementById('clientPhone').value = currentBudget.phone || '';
+      document.getElementById('projectName').value = currentBudget.project || '';
+      document.getElementById('projectAddress').value = currentBudget.projectAddress || '';
+      if (currentBudget.date) {
+        const parts = currentBudget.date.split('/');
+        if (parts.length === 3) document.getElementById('currentDate').value = `${parts[2]}-${parts[1]}-${parts[0]}`;
+      }
+      if (currentBudget.status) {
+        document.getElementById('budgetStatus').value = currentBudget.status;
+      }
+
+      if (currentBudget.materials && currentBudget.materials.length > 0) {
+        currentBudget.materials.forEach(m => addMaterialRow(m));
+      } else { addMaterialRow(); }
+
+      if (currentBudget.labor && currentBudget.labor.length > 0) {
+        currentBudget.labor.forEach(l => addLaborRow(l));
+      } else { addLaborRow(); }
+      
+      calculate();
+    } else {
+      addMaterialRow();
+      addLaborRow();
+      calculate();
+    }
+  </script>
+</body>
+</html>

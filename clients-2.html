@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clientes · PerkBuild</title>
+  <style>
+    /* ─── tokens ───────────────────────────────────────────────────────── */
+    :root {
+      --bg:      #ffffff;
+      --surface: #f4f7f9;
+      --fg:      #15213d;
+      --muted:   #6b7280;
+      --border:  #e5e7eb;
+      --accent:  #23d3d3;
+
+      --accent-soft: color-mix(in oklch, var(--accent) 14%, transparent);
+      --fg-soft:     color-mix(in oklch, var(--fg) 6%, transparent);
+
+      --font-display: 'GT Walsheim', system-ui, sans-serif;
+      --font-body:    'Inter', system-ui, sans-serif;
+      --font-mono:    'Fira Code', ui-monospace, 'JetBrains Mono', monospace;
+
+      --fs-h1: clamp(44px, 6vw, 76px);
+      --fs-h2: clamp(32px, 4vw, 48px);
+      --fs-h3: 20px;
+      --fs-lead: 19px;
+      --fs-body: 16px;
+      --fs-meta: 13px;
+
+      --gap-xs: 8px;
+      --gap-sm: 12px;
+      --gap-md: 20px;
+      --gap-lg: 32px;
+      --gap-xl: 56px;
+      --gap-2xl: 96px;
+      --container: 1120px;
+      --gutter: 32px;
+
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    /* ─── reset & base ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font-family: var(--font-body); font-size: var(--fs-body);
+      line-height: 1.55; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; border: none; background: none; padding: 0; }
+    h1, h2, h3, h4 { text-wrap: balance; margin: 0; }
+    p { margin: 0; }
+
+    /* ─── layout primitives ─────────────────────────────────────────── */
+    .container { max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+    .section { padding-block: clamp(48px, 8vw, var(--gap-2xl)); }
+    .stack { display: flex; flex-direction: column; gap: var(--gap-md); }
+    .stack-sm { display: flex; flex-direction: column; gap: var(--gap-xs); }
+    .row { display: flex; align-items: center; gap: var(--gap-md); }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-md); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-lg); }
+    @media (max-width: 1024px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 768px) { .grid-3 { grid-template-columns: 1fr; } }
+
+    /* ─── type ──────────────────────────────────────────────────────── */
+    .h2 { font-family: var(--font-display); font-size: var(--fs-h2); line-height: 1.1; letter-spacing: -0.015em; }
+    .h3 { font-size: var(--fs-h3); font-weight: 600; line-height: 1.3; letter-spacing: -0.005em; }
+    .meta { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--muted); }
+
+    /* ─── chrome: nav ───────────────────────────────────────────────── */
+    .topnav { position: sticky; top: 0; z-index: 10; background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+    .topnav-inner { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; }
+    .topnav .logo { font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); }
+    .topnav nav { display: flex; gap: var(--gap-lg); }
+    .topnav nav a { font-size: 14px; color: var(--muted); font-weight: 500; }
+    .topnav nav a:hover { color: var(--fg); }
+    .topnav nav a.active { color: var(--fg); }
+
+    /* ─── buttons & cards ───────────────────────────────────────────── */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: var(--radius); border: 1px solid transparent; font-size: 15px; font-weight: 500; letter-spacing: -0.005em; transition: transform 0.05s ease, background 0.15s ease; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: var(--fg); border-color: var(--accent); }
+    .btn-primary:hover { background: color-mix(in oklch, var(--accent) 88%, black); }
+    .btn-secondary { background: var(--surface); color: var(--fg); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--fg); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; position: relative; display: flex; flex-direction: column; gap: 16px; }
+    .card-actions { position: absolute; top: 20px; right: 20px; display: flex; gap: 12px; }
+    .card-action-btn { font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    .card-action-edit { color: var(--accent); }
+    .card-action-delete { color: #ef4444; }
+    
+    .obs-box { padding: 12px; background: rgba(0,0,0,0.03); border-radius: 8px; font-size: 13px; color: var(--fg); border-left: 3px solid var(--accent); }
+    
+    .project-list { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .project-list-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    .project-item { display: flex; align-items: center; gap: 8px; font-size: 14px; padding-block: 4px; }
+    .project-item::before { content: '•'; color: var(--accent); font-weight: bold; }
+
+    /* ─── modal ─────────────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(21, 33, 61, 0.4);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg); width: 100%; max-width: 520px;
+      border-radius: var(--radius-lg); box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      padding: 32px; animation: modal-in 0.2s ease-out;
+    }
+    @keyframes modal-in { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .field label { font-size: 14px; color: var(--muted); font-weight: 500;}
+    .input {
+      width: 100%; padding: 12px 14px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--bg); color: var(--fg); font: inherit; font-size: 16px;
+    }
+    .input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+    textarea.input { resize: vertical; min-height: 80px; }
+  </style>
+</head>
+<body>
+  <header class="topnav">
+    <div class="container topnav-inner">
+      <span class="logo">PerkBuild</span>
+      <nav>
+        <a href="index.html">Inicio</a>
+        <a href="clients-2.html" class="active">Clientes</a>
+        <a href="materiales.html">Materiales</a>
+        <a href="presupuestos-2.html">Presupuestos</a>
+      </nav>
+      <a href="editor6.html" class="btn btn-primary" style="padding: 10px 18px; font-size: 14px;">Nuevo Presupuesto</a>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="section">
+      <div class="container stack">
+        <div class="row-between">
+          <div class="stack" style="gap: 4px;">
+            <h2 class="h2">Directorio de Clientes</h2>
+            <p class="meta">Gestiona tus contactos y obras activas</p>
+          </div>
+          <button class="btn btn-primary" onclick="openNewClientModal()">+ Añadir Cliente</button>
+        </div>
+        
+        <div class="grid-3" id="clientsListContainer">
+          <!-- Contenido dinámico -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal para añadir cliente -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h3 id="modalTitle" class="h3" style="margin-bottom: 24px;">Nuevo Cliente</h3>
+      <form onsubmit="handleSaveClient(event)">
+        <input type="hidden" id="editClientIndex">
+        <div class="field">
+          <label>Nombre del Cliente</label>
+          <input type="text" id="clientName" class="input" placeholder="Ej: benito diaz" required>
+        </div>
+        <div class="field">
+          <label>Teléfono de Contacto</label>
+          <input type="tel" id="clientPhone" class="input" placeholder="Ej: +34 626504716" required>
+        </div>
+        <div class="field">
+          <label>Información relevante (Obs)</label>
+          <textarea id="clientObs" class="input" placeholder="Ej: El cliente suele estar ocupado por las mañanas, mejor llamar por la tarde..."></textarea>
+        </div>
+        
+        <div class="row" style="margin-top: 32px;">
+          <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal()">Cancelar</button>
+          <button type="submit" id="saveButton" class="btn btn-primary" style="flex: 1;">Guardar Cliente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const getStorage = (key, defaultData) => {
+      const saved = localStorage.getItem('perkbuild_' + key);
+      return saved ? JSON.parse(saved) : defaultData;
+    };
+
+    const saveStorage = (key, data) => {
+      localStorage.setItem('perkbuild_' + key, JSON.stringify(data));
+    };
+
+    let CLIENTS = getStorage('clients', [
+      { name: 'Carlos Martínez', address: 'C/ Mayor 12, 3ºB', phone: '+34 600 123 456', obs: 'Escalera estrecha, subir material con cuidado.', projects: ['Reforma Baño Principal', 'Cambio de Ventanas'] },
+      { name: 'Elena Ruiz', address: 'Av. Paz 4, Local', phone: '+34 611 987 654', obs: 'Trabajar solo por la mañana (normas comun.).', projects: ['Alicatado de Cocina'] },
+      { name: 'Javier Solano', address: 'C/ Sol 9, 1ºA', phone: '+34 622 456 789', obs: 'Cuidado con las tuberías antiguas de plomo.', projects: ['Cambio de Bañera por Plato', 'Pintura Salón'] }
+    ]);
+
+    function renderClients() {
+      const container = document.getElementById('clientsListContainer');
+      container.innerHTML = '';
+      CLIENTS.forEach((c, index) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-actions">
+            <button class="card-action-btn card-action-edit" onclick="openEditModal(${index})">Editar</button>
+            <button class="card-action-btn card-action-delete" onclick="deleteClient(${index})">Eliminar</button>
+          </div>
+          <h3 class="h3">${c.name}</h3>
+          <div class="stack-sm">       
+            <p class="meta">📞 ${c.phone}</p>
+          </div>
+          <div class="obs-box">
+            <strong>Obs:</strong> ${c.obs}
+          </div>
+          ${c.projects && c.projects.length > 0 ? `
+            <div class="project-list">
+              <div class="project-list-title">Proyectos</div>
+              ${c.projects.map(p => `<div class="project-item">${p}</div>`).join('')}
+            </div>
+          ` : ''}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function deleteClient(index) {
+      if (confirm('¿Estás seguro de que deseas eliminar este cliente?')) {
+        CLIENTS.splice(index, 1);
+        saveStorage('clients', CLIENTS);
+        renderClients();
+      }
+    }
+
+    function handleSaveClient(e) {
+      e.preventDefault();
+      const index = document.getElementById('editClientIndex').value;
+      const clientData = {
+        name: document.getElementById('clientName').value,
+        phone: document.getElementById('clientPhone').value,
+        obs: document.getElementById('clientObs').value,
+      };
+
+      if (index !== '') {
+        // Es una edición, mantenemos los proyectos existentes
+        const existingClient = CLIENTS[parseInt(index)];
+        CLIENTS[parseInt(index)] = { ...existingClient, ...clientData };
+      } else {
+        // Es un cliente nuevo
+        clientData.projects = []; // Los clientes nuevos no tienen proyectos
+        CLIENTS.push(clientData);
+      }
+
+      saveStorage('clients', CLIENTS);
+      renderClients();
+      closeModal();
+    }
+
+    function openNewClientModal() {
+      document.querySelector('form').reset();
+      document.getElementById('editClientIndex').value = '';
+      document.getElementById('modalTitle').textContent = 'Nuevo Cliente';
+      document.getElementById('saveButton').textContent = 'Guardar Cliente';
+      openModal();
+    }
+
+    function openEditModal(index) {
+      const client = CLIENTS[index];
+      document.getElementById('editClientIndex').value = index;
+      document.getElementById('clientName').value = client.name;
+      document.getElementById('clientPhone').value = client.phone;
+      document.getElementById('clientObs').value = client.obs;
+      document.getElementById('modalTitle').textContent = 'Editar Cliente';
+      document.getElementById('saveButton').textContent = 'Guardar Cambios';
+      openModal();
+    }
+
+    function openModal() { // Función genérica para mostrar el modal
+      document.getElementById('modalOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    renderClients();
+  </script>
+</body>
+</html>
